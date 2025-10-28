@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Exoticca NPS Mock-up (Advanced)</title>
+    <!-- Inter Font (similar to Google Sans) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Load Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --exoticca-black: #000000;
+            --exoticca-white: #FFFFFF;
+            --text-dark: #1f2937;
+            --text-light-grey: #6b7280;
+            --background-light: #f3f4f6;
+            --border-color: #d1d5db;
+        }
+
+        /* Base & App Simulation */
+        body {
+            /* Use "Google Sans" if available, fall back to "Inter" */
+            font-family: "Google Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                Helvetica, Arial, sans-serif;
+            background-color: #ccc;
+            display: flex;
+            justify-content: center;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 410px; 
+            height: 800px;
+            background: var(--background-light);
+            border: 1px solid #999;
+            border-radius: 20px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Mock App Header */
+        .app-header {
+            background-color: var(--exoticca-white);
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+        .app-header .status-bar { font-size: 14px; font-weight: 500; color: var(--text-dark); }
+        .app-header .title { font-size: 20px; font-weight: 700; color: var(--text-dark); flex-grow: 1; margin-left: 10px; }
+        .app-header .flag-select {
+            display: flex;
+            align-items: center;
+            background-color: var(--background-light);
+            border-radius: 20px;
+            padding: 4px 10px;
+            font-size: 14px;
+            color: var(--text-dark);
+            cursor: pointer;
+        }
+        .app-header .flag-select img { width: 20px; height: 14px; margin-right: 6px; }
+        .app-header .flag-select span { margin-right: 4px; }
+        .app-header .flag-select .chevron { width:12px; height:12px; margin-left:2px; }
+
+        /* Mock App Content */
+        .app-content {
+            padding: 20px;
+            text-align: center;
+            color: var(--text-dark);
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .app-content p {
+            font-size: 16px;
+            line-height: 1.5;
+            color: var(--text-light-grey);
+            margin-bottom: 20px;
+        }
+        
+        /* Base button style (for previous/next) */
+        .action-button {
+            padding: 14px 24px;
+            font-size: 16px;
+            background-color: var(--exoticca-black);
+            color: var(--exoticca-white);
+            border: none;
+            border-radius: 9999px; /* CHANGED */
+            cursor: pointer;
+            font-weight: 600;
+            margin: 10px 0;
+            width: 100%;
+            box-sizing: border-box;
+            transition: all 0.2s ease;
+        }
+        .action-button:hover { background-color: #333; }
+        .action-button:disabled { background-color: #999; cursor: not-allowed; }
+        .action-button.secondary {
+             background-color: var(--exoticca-white);
+             color: var(--exoticca-black);
+             border: 1px solid var(--exoticca-black);
+        }
+         .action-button.secondary:hover {
+             background-color: var(--background-light);
+         }
+
+        /* --- Mock Push Notification (hidden by default) --- */
+        #push-notification {
+            position: absolute;
+            top: -150px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 380px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            z-index: 1000;
+            transition: top 0.5s cubic-bezier(0.17, 0.84, 0.44, 1);
+        }
+        #push-notification.show { top: 20px; }
+        #push-icon {
+            width: 40px;
+            height: 40px;
+            background-color: var(--exoticca-black);
+            border-radius: 8px;
+            margin-right: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        #push-icon img { width: 32px; height: 32px; object-fit: contain; }
+        #push-content { flex-grow: 1; text-align: left; }
+        #push-content .title { font-weight: 600; font-size: 15px; color: var(--text-dark); }
+        #push-content .body { font-size: 14px; color: var(--text-light-grey); }
+
+        /* --- NPS Modal --- */
+        #nps-modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease;
+            z-index: 500;
+        }
+        #nps-modal-overlay.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+        #nps-modal-content {
+            background: var(--exoticca-white);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            position: relative;
+            width: 90%;
+            max-width: 380px;
+            transform: scale(0.95);
+            opacity: 0;
+            transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+            display: flex;
+            flex-direction: column;
+            max-height: 90%; /* Ensure modal doesn't overflow */
+        }
+        #nps-modal-overlay.visible #nps-modal-content {
+            transform: scale(1);
+            opacity: 1;
+        }
+        
+        #nps-modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            position: relative;
+            flex-shrink: 0;
+        }
+        #nps-modal-header h3 {
+            margin: 0;
+            font-size: 18px;
+            color: var(--text-dark);
+            font-weight: 600;
+            text-align: center;
+        }
+        #nps-close-btn {
+            position: absolute;
+            top: 50%;
+            right: 14px;
+            transform: translateY(-50%);
+            font-size: 24px;
+            color: #999;
+            cursor: pointer;
+            line-height: 1;
+        }
+        #nps-close-btn:hover { color: #333; }
+        
+        /* --- NEW: Progress Bar --- */
+        #nps-progress-bar-container {
+            width: 100%;
+            background-color: var(--background-light);
+            height: 4px; /* Thinner for a sleeker look */
+            flex-shrink: 0;
+        }
+        #nps-progress-bar {
+            background-color: var(--exoticca-black);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease-out;
+        }
+        
+        #nps-modal-body {
+            padding: 24px 20px 30px 20px;
+            overflow-y: auto; /* Make body scrollable */
+        }
+
+        /* --- NPS Pages --- */
+        .nps-page { display: none; }
+        .nps-page.active { display: block; }
+        
+        .nps-question-title {
+            margin-top: 0;
+            margin-bottom: 24px;
+            font-size: 20px;
+            color: var(--text-dark);
+            font-weight: 600;
+            line-height: 1.3;
+            text-align: center;
+        }
+        .nps-question-subtitle {
+            text-align: center;
+            margin-top: -20px;
+            margin-bottom: 24px;
+            color: var(--text-light-grey);
+            font-size: 14px;
+        }
+
+        /* Page 1: NPS Slider */
+        #nps-slider-container {
+            padding: 10px 0;
+        }
+        #nps-score-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            background: var(--background-light);
+            border-radius: 5px;
+            outline: none;
+            transition: opacity .2s;
+        }
+        #nps-score-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            background: var(--exoticca-black);
+            border: 4px solid var(--exoticca-white);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        #nps-score-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: var(--exoticca-black);
+            border: 4px solid var(--exoticca-white);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        
+        #nps-slider-value {
+            text-align: center;
+            font-size: 48px;
+            font-weight: 700;
+            color: var(--exoticca-black);
+            margin: 16px 0 4px 0;
+        }
+        #nps-slider-descriptor {
+            text-align: center;
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--text-light-grey);
+            min-height: 24px; /* Prevent layout shift */
+        }
+        #nps-slider-instruction {
+            text-align: center;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-light-grey);
+            margin-top: 8px;
+        }
+        #nps-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-light-grey);
+            padding: 10px 5px 0 5px;
+        }
+        
+        /* Page 2+: Component Ratings */
+        .component-rating-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+        }
+        .component-rating-btn {
+            width: 100%;
+            height: 52px; /* Bigger buttons */
+            border-radius: 12px; /* CHANGED */
+            border: 1px solid var(--border-color);
+            background-color: var(--exoticca-white);
+            color: var(--text-dark);
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+        .component-rating-btn:hover {
+            border-color: var(--exoticca-black);
+        }
+        .component-rating-btn.selected {
+            background-color: var(--exoticca-black); /* Polished selected state */
+            color: var(--exoticca-white);
+            border-color: var(--exoticca-black);
+        }
+        .component-rating-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-light-grey);
+            padding: 0 5px;
+        }
+        
+        /* Page 3: Component Follow-up */
+        .followup-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .followup-btn {
+            padding: 14px;
+            font-size: 16px;
+            border: 1px solid var(--border-color);
+            background-color: var(--exoticca-white);
+            color: var(--text-dark);
+            border-radius: 9999px; /* CHANGED */
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s ease;
+            line-height: 1.4; /* For multi-line text */
+        }
+        .followup-btn:hover {
+            border-color: var(--exoticca-black);
+        }
+        .followup-btn.selected {
+            background-color: var(--exoticca-black);
+            color: var(--exoticca-white);
+            border-color: var(--exoticca-black);
+        }
+        
+        /* Page 4: Hotel List */
+        .hotel-rating-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .hotel-rating-item {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+        }
+        .hotel-rating-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 12px;
+        }
+        .hotel-rating-buttons {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+        
+        /* Page 5: Free Text */
+        #nps-feedback-textarea {
+            width: 100%;
+            box-sizing: border-box;
+            height: 120px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 15px;
+            font-family: inherit;
+            margin-top: 15px;
+            resize: vertical;
+            color: var(--text-dark);
+        }
+        
+        /* Page 6: Loading */
+        #loading-spinner {
+            width: 48px;
+            height: 48px;
+            border: 5px solid var(--background-light);
+            border-bottom-color: var(--exoticca-black);
+            border-radius: 50%;
+            display: inline-block;
+            box-sizing: border-box;
+            animation: rotation 1s linear infinite;
+            margin: 40px auto;
+        }
+        @keyframes rotation {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Page 7: AI Thank You */
+        #ai-summary {
+            font-size: 16px;
+            line-height: 1.6;
+            color: var(--text-dark);
+            background-color: var(--background-light);
+            border-radius: 8px;
+            padding: 16px;
+            text-align: left;
+        }
+        
+        /* Navigation Buttons (Prev/Next) */
+        .page-nav-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 24px;
+        }
+
+        /* Mock bottom navigation bar */
+        .bottom-nav {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            background-color: var(--exoticca-white);
+            border-top: 1px solid var(--border-color);
+            padding: 8px 0;
+            height: 50px;
+            box-shadow: 0 -2px 5px rgba(0,0,0,0.05);
+            z-index: 10;
+            flex-shrink: 0;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 10px;
+            color: var(--text-light-grey);
+        }
+        .nav-item.active {
+            color: var(--exoticca-black);
+            font-weight: 600;
+        }
+        .nav-item img {
+            width: 24px;
+            height: 24px;
+            margin-bottom: 2px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        
+        <!-- Mock App Header -->
+        <div class="app-header">
+            <div class="status-bar">9:41</div>
+            <div class="title">Explore</div>
+            <div class="flag-select">
+                <!-- Placeholder Flag -->
+                <img src="https://flagcdn.com/w20/us.png" alt="USA Flag"> 
+                <span></span>
+                <!-- Placeholder Chevron -->
+                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Chevron-down.svg/20px-Chevron-down.svg.png" alt="Dropdown Arrow" class="chevron">
+            </div>
+        </div>
+        
+        <!-- Mock App Content -->
+        <div class="app-content">
+            <p>Welcome to Exoticca. Explore amazing destinations!</p>
+            <!-- Buttons removed to show modal on load -->
+        </div>
+
+        <!-- Mock Bottom Navigation Bar -->
+        <div class="bottom-nav">
+            <!-- Replace 'src' with your actual logo paths -->
+            <div class="nav-item active"><img src="https://www.svgrepo.com/show/305948/search.svg" alt="Explore"><span>Explore</span></div>
+            <div class="nav-item"><img src="https://www.svgrepo.com/show/305886/compass.svg" alt="Now"><span>Now</span></div>
+            <div class="nav-item"><img src="https://www.svgrepo.com/show/305941/briefcase.svg" alt="Your trip"><span>Your trip</span></div>
+            <div class="nav-item"><img src="https://www.svgrepo.com/show/305929/question-mark.svg" alt="Help"><span>Help</span></div>
+            <div class="nav-item"><img src="https://www.svgrepo.com/show/305940/user.svg" alt="Profile"><span>Profile</span></div>
+        </div>
+        
+        <!-- Mock Push Notification (hidden by default) -->
+        <div id="push-notification">
+            <!-- Replace 'src' with your actual logo path -->
+            <div id="push-icon"><img id="exoticca-logo-push" src="https://i.ibb.co/L9H8b4y/exoticca-logo.png" alt="Exoticca Logo"></div>
+            <div id="push-content">
+                <div class="title">Exoticca</div>
+                <div class="body">Got a moment? Tell us about your recent trip!</div>
+            </div>
+        </div>
+
+        <!-- NPS Modal -->
+        <div id="nps-modal-overlay">
+            <div id="nps-modal-content">
+                
+                <div id="nps-modal-header">
+                    <h3 id="nps-modal-title">Tell us about your trip</h3>
+                    <span id="nps-close-btn">&times;</span>
+                </div>
+                
+                <!-- NEW: Progress Bar -->
+                <div id="nps-progress-bar-container">
+                    <div id="nps-progress-bar"></div>
+                </div>
+
+                <div id="nps-modal-body">
+                    <!-- Page 1: NPS Score -->
+                    <div id="nps-page-nps" class="nps-page">
+                        <h3 class="nps-question-title">How likely are you to recommend Exoticca to a friend or family member?</h3>
+                        
+                        <div id="nps-slider-container">
+                            <div id="nps-slider-value">9</div>
+                            <div id="nps-slider-descriptor">Great!</div>
+                            <input type="range" min="1" max="10" value="9" class="slider" id="nps-score-slider">
+                            <!-- NEW: Slider instruction text -->
+                            <div id="nps-slider-instruction">Slide to select your score</div>
+                        </div>
+
+                        <div id="nps-labels">
+                            <span>Not at all likely</span>
+                            <span>Extremely likely</span>
+                        </div>
+                        <div class="page-nav-buttons">
+                            <button class="action-button" id="nps-next-btn">Next</button>
+                        </div>
+                    </div>
+
+                    <!-- Page 2: Component Ratings (Dynamically generated) -->
+                    <!-- This 'component' page is a template that gets reused -->
+                    <div id="nps-page-component" class="nps-page">
+                        <h3 class="nps-question-title" id="component-question-title">...</h3>
+                        
+                        <div class="component-rating-grid" id="component-rating-grid">
+                            <!-- Buttons 1-5 will be generated by JS -->
+                        </div>
+                        <div class="component-rating-labels">
+                            <span>Very Poor</span>
+                            <span>Very Good</span>
+                        </div>
+                        
+                        <div class="page-nav-buttons">
+                            <button class="action-button secondary" id="component-prev-btn">Previous</button>
+                            <button class="action-button" id="component-next-btn">Next</button>
+                        </div>
+                    </div>
+
+                    <!-- NEW: CS Contact Page -->
+                    <div id="nps-page-cs_contact" class="nps-page">
+                        <h3 class="nps-question-title">Which channels did you use to contact Customer Service?</h3>
+                        <p class="nps-question-subtitle">Select all that apply.</p>
+                        
+                        <div class="followup-grid" id="cs-contact-grid">
+                            <!-- CS Channel options will be generated by JS -->
+                        </div>
+                        
+                        <div class="page-nav-buttons">
+                                <button class="action-button secondary" id="cs-contact-prev-btn">Previous</button>
+                            <button class="action-button" id="cs-contact-next-btn">Next</button>
+                        </div>
+                    </div>
+
+                    <!-- Page 3: Component Follow-up (Dynamically generated) -->
+                    <div id="nps-page-followup" class="nps-page">
+                        <h3 class="nps-question-title" id="followup-question-title">...</h3>
+                        <!-- UPDATED: Added subtitle -->
+                        <p class="nps-question-subtitle">Select all that apply.</p>
+                        
+                        <div class="followup-grid" id="followup-grid">
+                            <!-- Follow-up options will be generated by JS -->
+                        </div>
+                        
+                        <!-- "Other" text area, hidden by default -->
+                        <textarea id="followup-other-text" class="nps-feedback-textarea" placeholder="Please specify..." style="display: none; margin-top: 10px;"></textarea>
+                        
+                        <div class="page-nav-buttons">
+                                <button class="action-button secondary" id="followup-prev-btn">Previous</button>
+                            <button class="action-button" id="followup-next-btn">Next</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Page 4: Hotel List Rating -->
+                    <div id="nps-page-hotels_individual" class="nps-page">
+                        <h3 class="nps-question-title">How would you rate each hotel?</h3>
+                        
+                        <div class="hotel-rating-list" id="hotel-rating-list">
+                            <!-- Hotel items will be generated by JS -->
+                        </div>
+                        
+                        <div class="page-nav-buttons">
+                            <button class="action-button secondary" id="hotels-prev-btn">Previous</button>
+                            <button class="action-button" id="hotels-next-btn">Next</button>
+                        </div>
+                    </div>
+
+                    <!-- NEW: Retention Question Page -->
+                    <div id="nps-page-retention" class="nps-page">
+                        <h3 class="nps-question-title">What could we do to increase your likelihood of booking with us again?</h3>
+                        <p class="nps-question-subtitle">Select all that apply.</p>
+                        
+                        <div class="followup-grid" id="retention-grid">
+                            <!-- Retention options will be generated by JS -->
+                        </div>
+                        
+                        <textarea id="retention-other-text" class="nps-feedback-textarea" placeholder="Please specify..." style="display: none; margin-top: 10px;"></textarea>
+                        
+                        <div class="page-nav-buttons">
+                            <button class="action-button secondary" id="retention-prev-btn">Previous</button>
+                            <button class="action-button" id="retention-next-btn">Next</button>
+                        </div>
+                    </div>
+
+                    <!-- Page 5: Free Text -->
+                    <div id="nps-page-free_text" class="nps-page">
+                        <h3 class="nps-question-title">Any other comments?</h3>
+                        <p class="nps-question-subtitle">
+                            What else did you love, or what could we improve?
+                        </p>
+                        
+                        <textarea id="nps-feedback-textarea" placeholder="Your feedback helps us create better trips..."></textarea>
+                        
+                        <div class="page-nav-buttons">
+                            <button class="action-button secondary" id="freetext-prev-btn">Previous</button>
+                            <button class="action-button" id="freetext-submit-btn">
+                                ✨ Submit Feedback
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Page 6: Loading Spinner -->
+                    <div id="nps-page-loading" class="nps-page">
+                        <h3 class="nps-question-title">Analyzing your feedback...</h3>
+                        <div id="loading-spinner"></div>
+                    </div>
+
+                    <!-- Page 7: AI Thank You -->
+                    <div id="nps-page-final" class="nps-page">
+                        <h3 class="nps-question-title">Thank you!</h3>
+                        <div id="ai-summary">
+                            <p>We've received your feedback and truly appreciate you taking the time.</p>
+                        </div>
+                        <div class="page-nav-buttons">
+                             <button class="action-button" id="final-close-btn">Close</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            // --- NPS Modal Elements ---
+            const modalOverlay = document.getElementById("nps-modal-overlay");
+            const modalTitle = document.getElementById("nps-modal-title");
+            const closeBtn = document.getElementById("nps-close-btn");
+            const finalCloseBtn = document.getElementById("final-close-btn");
+            const progressBar = document.getElementById("nps-progress-bar");
+            
+            // --- Page Elements ---
+            const pages = document.querySelectorAll(".nps-page");
+            const pageNPS = document.getElementById("nps-page-nps");
+            const pageComponent = document.getElementById("nps-page-component");
+            const pageCsContact = document.getElementById("nps-page-cs_contact");
+            const pageFollowup = document.getElementById("nps-page-followup");
+            const pageHotels = document.getElementById("nps-page-hotels_individual");
+            const pageRetention = document.getElementById("nps-page-retention"); // NEW
+            const pageFreeText = document.getElementById("nps-page-free_text");
+            const pageLoading = document.getElementById("nps-page-loading");
+            const pageFinal = document.getElementById("nps-page-final");
+
+            // --- NPS Page ---
+            const npsSlider = document.getElementById("nps-score-slider");
+            const npsValue = document.getElementById("nps-slider-value");
+            const npsDescriptor = document.getElementById("nps-slider-descriptor");
+            const npsNextBtn = document.getElementById("nps-next-btn");
+
+            // --- Component Page ---
+            const compQuestionTitle = document.getElementById("component-question-title");
+            const compGrid = document.getElementById("component-rating-grid");
+            const compPrevBtn = document.getElementById("component-prev-btn");
+            const compNextBtn = document.getElementById("component-next-btn");
+
+            // --- CS Contact Page ---
+            const csContactGrid = document.getElementById("cs-contact-grid");
+            const csContactPrevBtn = document.getElementById("cs-contact-prev-btn");
+            const csContactNextBtn = document.getElementById("cs-contact-next-btn");
+            const csChannels = ['Phone', 'Email', 'Chat', 'AI Agent', 'WhatsApp', 'I did not contact CS at all']; // UPDATED
+            
+            // --- Followup Page ---
+            const followupQuestionTitle = document.getElementById("followup-question-title");
+            const followupGrid = document.getElementById("followup-grid");
+            const followupPrevBtn = document.getElementById("followup-prev-btn");
+            const followupNextBtn = document.getElementById("followup-next-btn");
+            const followupOtherText = document.getElementById("followup-other-text");
+            
+            // --- Hotels Page ---
+            const hotelList = document.getElementById("hotel-rating-list");
+            const hotelsPrevBtn = document.getElementById("hotels-prev-btn");
+            const hotelsNextBtn = document.getElementById("hotels-next-btn");
+            
+            // --- NEW: Retention Page ---
+            const retentionGrid = document.getElementById("retention-grid");
+            const retentionOtherText = document.getElementById("retention-other-text");
+            const retentionPrevBtn = document.getElementById("retention-prev-btn");
+            const retentionNextBtn = document.getElementById("retention-next-btn");
+            const retentionOptions = [
+                'Better hotels or accommodations',
+                'More accurate or detailed trip information before booking',
+                'More competitive pricing or exclusive returning-customer offers',
+                'Better support during the trip',
+                'Wider selection of destinations'
+            ];
+
+            // --- Free Text Page ---
+            const freeTextArea = document.getElementById("nps-feedback-textarea");
+            const freetextPrevBtn = document.getElementById("freetext-prev-btn");
+            const freetextSubmitBtn = document.getElementById("freetext-submit-btn");
+
+            // --- AI Summary ---
+            const aiSummary = document.getElementById("ai-summary");
+            
+            // --- MOCK BOOKING DATA ---
+            const bookingDetails = {
+                is_land_only: false,
+                is_b2b: true,
+                hotels_list: [
+                    { id: "hotel_kyoto", name: "Grand Plaza Kyoto" },
+                    { id: "hotel_tokyo", name: "Tokyo Palace" },
+                    { id: "hotel_osaka", name: "Osaka Views Retreat" },
+                    { id: "hotel_hakone", name: "Hakone Mountain Lodge" } // 4th hotel added for scroll
+                ]
+            };
+            
+            // --- SURVEY COMPONENTS & ANSWERS ---
+            // UPDATED per user's new list
+            const allComponents = [
+                { id: "intl_flights", title: "International Flights", followups: ['Too many / too long layovers', 'Suffered a major schedule change', 'My bag was not included', 'Cancelled flight', 'Missing important information'] },
+                { id: "dom_flights", title: "Internal Flights", followups: ['Too many / too long layovers', 'Suffered a major schedule change', 'My bag was not included', 'Cancelled flight', 'Missing important information'] },
+                { id: "hotels", title: "Overall Hotel Experience", followups: ['Lower category than expected' , 'Inconvenient location', 'Limited amenities', 'Different bed or room than requested'] },
+                { id: "customer_service_rating", title: "Customer Service Rating", followups: ['Wait Time to reach an agent', 'Unhelpful AI', 'Knowledge of the agent', 'I was given innaccurate information'] },
+                { id: "meetandgreet", title: "Meet & Greet", followups: ['Unclear pick-up information', 'Long wait for other travellers', 'Lack of information'] },
+                { id: "transports", title: "Transportation", followups: ['Comfort', 'Punctuality', 'Cleanliness', 'Safety', 'Other'] },
+                { id: "activities", title: "Activities & Excursions", followups: ['Lack of variety', 'Inaccurate description', 'Innaccurate time allocated', 'Found  heaper options on site'] },
+                { id: "itinerary", title: "Overall Trip Organization", followups: ['Pacing (too fast/slow)', 'Logic of route', 'Free time', 'Missed important landmarks'] },
+                { id: "guides", title: "Guides", followups: ['Lack of knowledge', 'Language barrier', 'Unhelpful'] },   
+                { id: "travel_advisor_info", title: "Travel Advisor Information", followups: ['Coordination with Exoticca', 'Timeliness', 'Accuracy'] },
+            ];
+            
+            let userComponents = []; 
+            
+            let surveyAnswers = {
+                nps: 9, 
+                components: {}, 
+                hotels_individual: {}, 
+                cs_contact_channels: [], 
+                retention_drivers: [], // NEW
+                free_text: ""
+            };
+            
+            // --- SURVEY FLOW LOGIC ---
+            let surveyFlow = []; 
+            let pageHistory = []; 
+            let currentComponentId = null; 
+
+            // --- NPS Modal Show/Hide Logic ---
+            const showNpsModal = () => {
+                modalOverlay.classList.add("visible");
+            };
+            const hideNpsModal = () => {
+                modalOverlay.classList.remove("visible");
+                setTimeout(buildSurveyFlow, 300); 
+            };
+
+            // --- NAVIGATION ENGINE ---
+            const getComponentById = (id) => userComponents.find(c => c.id === id);
+
+            const updateProgressBar = (pageId) => {
+                let currentPage = pageId;
+                if (pageId === 'followup') currentPage = currentComponentId;
+                if (pageId === 'retention') currentPage = 'retention';
+                
+                const lastStepIndex = surveyFlow.indexOf('free_text');
+                if (lastStepIndex === -1) {
+                    progressBar.style.width = '0%';
+                    return;
+                }
+                
+                let currentStepIndex = surveyFlow.indexOf(currentPage);
+                if (currentStepIndex === -1) {
+                    // Handle special pages
+                    if(pageId === 'retention') currentStepIndex = surveyFlow.indexOf('free_text') -1;
+                    else currentStepIndex = 0;
+                }
+                
+                let percent = (currentStepIndex / lastStepIndex) * 100;
+                
+                if (pageId === 'loading' || pageId === 'final') {
+                    percent = 100;
+                }
+
+                progressBar.style.width = `${percent}%`;
+            };
+
+            const goToPage = (pageId) => {
+                pages.forEach(page => page.classList.remove("active"));
+                
+                const component = getComponentById(pageId);
+                
+                if (pageId === 'nps') {
+                    pageNPS.classList.add("active");
+                } else if (pageId === 'cs_contact') { 
+                    buildCsContactPage();
+                    pageCsContact.classList.add("active");
+                } else if (pageId === 'followup') {
+                    pageFollowup.classList.add("active");
+                } else if (pageId === 'hotels_individual') {
+                    buildHotelListPage(); 
+                    pageHotels.classList.add("active");
+                } else if (pageId === 'retention') { // NEW
+                    buildRetentionPage();
+                    pageRetention.classList.add("active");
+                } else if (pageId === 'free_text') {
+                    pageFreeText.classList.add("active");
+                } else if (pageId === 'loading') {
+                    pageLoading.classList.add("active");
+                } else if (pageId === 'final') {
+                    pageFinal.classList.add("active");
+                } else if (component) {
+                    currentComponentId = component.id; 
+                    buildComponentPage(component);
+                    pageComponent.classList.add("active");
+                } else {
+                    console.error(`Page not found: ${pageId}`);
+                    pageNPS.classList.add("active"); // Fallback
+                }
+                
+                updateProgressBar(pageId);
+            };
+            
+            const goForward = (pageId) => {
+                pageHistory.push(pageId);
+                goToPage(pageId);
+            };
+            
+            const goBack = () => {
+                if (pageHistory.length <= 1) return; 
+                
+                pageHistory.pop(); 
+                const previousPageId = pageHistory[pageHistory.length - 1]; 
+                
+                goToPage(previousPageId); 
+            };
+            
+            const getNextPageId = () => {
+                const currentPageId = pageHistory[pageHistory.length - 1];
+                const currentIndex = surveyFlow.indexOf(currentPageId);
+                if (currentIndex < surveyFlow.length - 1) {
+                    return surveyFlow[currentIndex + 1];
+                }
+                return null;
+            };
+
+            // --- NPS Page 1: Slider Logic ---
+            const npsDescriptors = {
+                1: "Very Poor", 2: "Poor", 3: "Poor", 4: "Okay", 5: "Okay",
+                6: "Good", 7: "Good", 8: "Good", 9: "Great!", 10: "Awesome!"
+            };
+            const updateNpsSlider = (value) => {
+                npsValue.textContent = value;
+                npsDescriptor.textContent = npsDescriptors[value];
+                surveyAnswers.nps = parseInt(value);
+            };
+            npsSlider.addEventListener("input", (e) => updateNpsSlider(e.target.value));
+            npsNextBtn.addEventListener("click", () => goForward(surveyFlow[1])); 
+
+            // --- Page 2: Component Page Logic ---
+            const buildComponentPage = (component) => {
+                compQuestionTitle.textContent = `How would you rate: ${component.title}?`;
+                compGrid.innerHTML = ""; 
+                
+                let selectedScore = surveyAnswers.components[component.id]?.score || null;
+
+                for (let i = 1; i <= 5; i++) {
+                    const btn = document.createElement("button");
+                    btn.className = "component-rating-btn";
+                    if (i === selectedScore) {
+                        btn.classList.add("selected");
+                    }
+                    btn.textContent = i;
+                    btn.onclick = () => {
+                        compGrid.querySelectorAll(".component-rating-btn").forEach(b => b.classList.remove("selected"));
+                        btn.classList.add("selected");
+                        
+                        selectedScore = i;
+                        if (!surveyAnswers.components[component.id]) {
+                            surveyAnswers.components[component.id] = {};
+                        }
+                        surveyAnswers.components[component.id].score = i;
+                        compNextBtn.disabled = false;
+                    };
+                    compGrid.appendChild(btn);
+                }
+                compNextBtn.disabled = (selectedScore === null);
+            };
+
+            compNextBtn.addEventListener("click", () => {
+                const component = getComponentById(currentComponentId);
+                const score = surveyAnswers.components[component.id].score;
+
+                if (score <= 3 && component.followups && component.followups.length > 0) {
+                    buildFollowupPage(component);
+                    goForward('followup'); 
+                } else {
+                    goForward(getNextPageId());
+                }
+            });
+            
+            compPrevBtn.addEventListener("click", goBack);
+
+            // --- CS Contact Page Logic ---
+            const buildCsContactPage = () => {
+                csContactGrid.innerHTML = "";
+                let selectedChannels = surveyAnswers.cs_contact_channels;
+
+                csChannels.forEach(channel => {
+                    const btn = document.createElement("button");
+                    btn.className = "followup-btn"; // Reuse followup style
+                    if (selectedChannels.includes(channel)) {
+                        btn.classList.add("selected");
+                    }
+                    btn.textContent = channel;
+                    btn.dataset.channel = channel;
+
+                    btn.onclick = () => {
+                        const noContactBtn = csContactGrid.querySelector('[data-channel="I did not contact CS at all"]');
+                        
+                        if (channel === "I did not contact CS at all") {
+                            // Exclusive choice
+                            const isSelected = btn.classList.toggle("selected");
+                            // Deselect all others
+                            csContactGrid.querySelectorAll(".followup-btn").forEach(b => {
+                                if (b !== btn) b.classList.remove("selected");
+                            });
+                            surveyAnswers.cs_contact_channels = isSelected ? ['none'] : [];
+                        } else {
+                            // Multi-select choice
+                            btn.classList.toggle("selected");
+                            // Deselect "No Contact"
+                            noContactBtn.classList.remove("selected");
+                            
+                            // Rebuild the selected channels array
+                            surveyAnswers.cs_contact_channels = [];
+                            csContactGrid.querySelectorAll(".followup-btn.selected").forEach(b => {
+                                if (b.dataset.channel !== "I did not contact CS at all") {
+                                    surveyAnswers.cs_contact_channels.push(b.dataset.channel);
+                                }
+                            });
+                        }
+                        csContactNextBtn.disabled = surveyAnswers.cs_contact_channels.length === 0;
+                    };
+                    csContactGrid.appendChild(btn);
+                });
+                csContactNextBtn.disabled = surveyAnswers.cs_contact_channels.length === 0;
+            };
+
+            csContactPrevBtn.addEventListener("click", goBack);
+            
+            csContactNextBtn.addEventListener("click", () => {
+                const didNotContact = surveyAnswers.cs_contact_channels.includes('none') || surveyAnswers.cs_contact_channels.length === 0;
+                const csRatingPageExists = surveyFlow.includes('customer_service_rating');
+
+                if (didNotContact && csRatingPageExists) {
+                    // Remove the CS rating page from the flow
+                    surveyFlow = surveyFlow.filter(p => p !== 'customer_service_rating');
+                } else if (!didNotContact && !csRatingPageExists) {
+                    // Add the CS rating page back in (if user went back and changed)
+                    const csContactIndex = surveyFlow.indexOf('cs_contact');
+                    if (csContactIndex > -1) {
+                         // Check if component exists (it might have been filtered by B2B)
+                        if (getComponentById('customer_service_rating')) {
+                            surveyFlow.splice(csContactIndex + 1, 0, 'customer_service_rating');
+                        }
+                    }
+                }
+                
+                goForward(getNextPageId());
+            });
+            
+            // --- Page 3: Followup Page Logic ---
+            const buildFollowupPage = (component) => {
+                followupQuestionTitle.textContent = `What was the main issue with: ${component.title}?`;
+                followupGrid.innerHTML = ""; 
+                followupOtherText.style.display = 'none'; 
+                followupOtherText.value = ''; 
+
+                if (!surveyAnswers.components[component.id].followup) {
+                    surveyAnswers.components[component.id].followup = [];
+                }
+                let selectedFollowups = surveyAnswers.components[component.id].followup;
+
+                component.followups.forEach(option => {
+                    const btn = document.createElement("button");
+                    btn.className = "followup-btn";
+                    if (selectedFollowups.includes(option)) {
+                        btn.classList.add("selected");
+                    }
+                    btn.textContent = option;
+                    btn.onclick = () => {
+                        btn.classList.toggle("selected");
+                        if (btn.classList.contains("selected")) {
+                            if (!selectedFollowups.includes(option)) {
+                                selectedFollowups.push(option);
+                            }
+                        } else {
+                            selectedFollowups = selectedFollowups.filter(item => item !== option);
+                        }
+                        surveyAnswers.components[component.id].followup = selectedFollowups;
+                    };
+                    followupGrid.appendChild(btn);
+                });
+
+                const otherBtn = document.createElement("button");
+                otherBtn.className = "followup-btn";
+                otherBtn.id = "followup-other-btn";
+                otherBtn.textContent = "Other";
+                followupGrid.appendChild(otherBtn);
+
+                const otherAnswer = selectedFollowups.find(item => !component.followups.includes(item));
+                if (otherAnswer) {
+                    otherBtn.classList.add("selected");
+                    followupOtherText.style.display = 'block';
+                    followupOtherText.value = otherAnswer;
+                }
+
+                otherBtn.onclick = () => {
+                    otherBtn.classList.toggle("selected");
+                    if (otherBtn.classList.contains("selected")) {
+                        followupOtherText.style.display = 'block';
+                    } else {
+                        followupOtherText.style.display = 'none';
+                        const otherValue = followupOtherText.value.trim();
+                        if (otherValue) {
+                            surveyAnswers.components[component.id].followup = surveyAnswers.components[component.id].followup.filter(item => item !== otherValue);
+                        }
+                        followupOtherText.value = "";
+                    }
+                };
+            };
+            
+            followupNextBtn.addEventListener("click", () => {
+                const otherBtn = document.getElementById("followup-other-btn");
+                const component = getComponentById(currentComponentId);
+                let selectedFollowups = surveyAnswers.components[component.id].followup || [];
+
+                const oldOtherAnswer = selectedFollowups.find(item => !component.followups.includes(item));
+                
+                if (otherBtn.classList.contains("selected")) {
+                    const otherValue = followupOtherText.value.trim();
+                    if (oldOtherAnswer) {
+                        selectedFollowups = selectedFollowups.filter(item => item !== oldOtherAnswer);
+                    }
+                    if (otherValue) {
+                        if (!selectedFollowups.includes(otherValue)) {
+                            selectedFollowups.push(otherValue);
+                        }
+                    }
+                } else {
+                    if (oldOtherAnswer) {
+                        selectedFollowups = selectedFollowups.filter(item => item !== oldOtherAnswer);
+                    }
+                }
+                
+                surveyAnswers.components[component.id].followup = selectedFollowups;
+                
+                const currentComponentFlowIndex = surveyFlow.indexOf(currentComponentId);
+                const nextPageId = surveyFlow[currentComponentFlowIndex + 1];
+                goForward(nextPageId);
+            });
+            followupPrevBtn.addEventListener("click", goBack);
+
+            // --- Page 4: Hotel List Logic ---
+            const buildHotelListPage = () => {
+                hotelList.innerHTML = ""; 
+                bookingDetails.hotels_list.forEach(hotel => {
+                    let currentScore = surveyAnswers.hotels_individual[hotel.id]?.score || null;
+                    
+                    const item = document.createElement("div");
+                    item.className = "hotel-rating-item";
+                    
+                    const name = document.createElement("div");
+                    name.className = "hotel-rating-name";
+                    name.textContent = hotel.name;
+                    item.appendChild(name);
+                    
+                    const buttonGrid = document.createElement("div");
+                    buttonGrid.className = "hotel-rating-buttons";
+                    
+                    for (let i = 1; i <= 5; i++) {
+                        const btn = document.createElement("button");
+                        btn.className = "component-rating-btn"; 
+                        if (i === currentScore) {
+                            btn.classList.add("selected");
+                        }
+                        btn.textContent = i;
+                        btn.dataset.score = i;
+                        btn.onclick = () => {
+                            item.querySelectorAll(".component-rating-btn").forEach(b => b.classList.remove("selected"));
+                            btn.classList.add("selected");
+                            
+                            if (!surveyAnswers.hotels_individual[hotel.id]) {
+                                surveyAnswers.hotels_individual[hotel.id] = {};
+                            }
+                            surveyAnswers.hotels_individual[hotel.id].score = i;
+                        };
+                        buttonGrid.appendChild(btn);
+                    }
+                    item.appendChild(buttonGrid);
+                    hotelList.appendChild(item);
+                });
+            };
+            
+            hotelsNextBtn.addEventListener("click", () => goForward(getNextPageId()));
+            hotelsPrevBtn.addEventListener("click", goBack);
+            
+            // --- NEW: Retention Page Logic ---
+            const buildRetentionPage = () => {
+                retentionGrid.innerHTML = "";
+                retentionOtherText.style.display = 'none';
+                retentionOtherText.value = '';
+                let selectedDrivers = surveyAnswers.retention_drivers;
+
+                retentionOptions.forEach(option => {
+                    const btn = document.createElement("button");
+                    btn.className = "followup-btn"; // Reuse this style
+                    if (selectedDrivers.includes(option)) {
+                        btn.classList.add("selected");
+                    }
+                    btn.textContent = option;
+                    btn.onclick = () => {
+                        btn.classList.toggle("selected");
+                        // Rebuild array
+                        selectedDrivers = [];
+                        retentionGrid.querySelectorAll(".followup-btn.selected").forEach(b => {
+                            if (b.id !== 'retention-other-btn') {
+                                selectedDrivers.push(b.textContent);
+                            }
+                        });
+                        surveyAnswers.retention_drivers = selectedDrivers;
+                    };
+                    retentionGrid.appendChild(btn);
+                });
+
+                // Add "Other" button
+                const otherBtn = document.createElement("button");
+                otherBtn.className = "followup-btn";
+                otherBtn.id = "retention-other-btn";
+                otherBtn.textContent = "Other";
+                retentionGrid.appendChild(otherBtn);
+
+                const otherAnswer = selectedDrivers.find(item => !retentionOptions.includes(item));
+                if (otherAnswer) {
+                    otherBtn.classList.add("selected");
+                    retentionOtherText.style.display = 'block';
+                    retentionOtherText.value = otherAnswer;
+                }
+
+                otherBtn.onclick = () => {
+                    otherBtn.classList.toggle("selected");
+                    retentionOtherText.style.display = otherBtn.classList.contains("selected") ? 'block' : 'none';
+                    if (!otherBtn.classList.contains("selected")) {
+                        const otherValue = retentionOtherText.value.trim();
+                        if (otherValue) {
+                            surveyAnswers.retention_drivers = surveyAnswers.retention_drivers.filter(item => item !== otherValue);
+                        }
+                        retentionOtherText.value = "";
+                    }
+                };
+            };
+            
+            retentionNextBtn.addEventListener("click", () => {
+                const otherBtn = document.getElementById("retention-other-btn");
+                let selectedDrivers = surveyAnswers.retention_drivers.filter(item => retentionOptions.includes(item));
+                
+                if (otherBtn.classList.contains("selected")) {
+                    const otherValue = retentionOtherText.value.trim();
+                    if (otherValue) {
+                        selectedDrivers.push(otherValue);
+                    }
+                }
+                surveyAnswers.retention_drivers = selectedDrivers;
+                goForward(getNextPageId());
+            });
+            retentionPrevBtn.addEventListener("click", goBack);
+
+            // --- Page 5: Free Text Logic ---
+            freetextPrevBtn.addEventListener("click", goBack);
+            freetextSubmitBtn.addEventListener("click", () => {
+                surveyAnswers.free_text = freeTextArea.value;
+                console.log("--- FINAL SURVEY SUBMISSION ---");
+                console.log(JSON.stringify(surveyAnswers, null, 2));
+                
+                goForward(getNextPageId()); // Go to 'loading'
+                
+                setTimeout(simulateGeminiAnalysis, 2000);
+            });
+            
+            // --- Page 7: Final Page ---
+            finalCloseBtn.addEventListener("click", hideNpsModal);
+
+            
+            // --- Build the dynamic survey flow based on bookingDetails ---
+            const buildSurveyFlow = () => {
+                // Reset state
+                surveyFlow = ['nps']; 
+                pageHistory = ['nps'];
+                currentComponentId = null;
+                surveyAnswers = { 
+                    nps: 9, 
+                    components: {}, 
+                    hotels_individual: {}, 
+                    cs_contact_channels: [], 
+                    retention_drivers: [], // NEW
+                    free_text: "" 
+                };
+                updateNpsSlider(9); 
+                freeTextArea.value = ""; 
+                
+                // Filter components based on booking data
+                userComponents = allComponents.filter(comp => {
+                    if (comp.id === 'intl_flights' && bookingDetails.is_land_only) return false;
+                    if (comp.id === 'travel_advisor_info' && !bookingDetails.is_b2b) return false;
+                    return true;
+                });
+                
+                userComponents.forEach(comp => {
+                    surveyFlow.push(comp.id); 
+                    if (comp.id === 'hotels' && bookingDetails.hotels_list.length > 0) {
+                        surveyFlow.push('hotels_individual');
+                    }
+                });
+
+                const csRatingIndex = surveyFlow.indexOf('customer_service_rating');
+                if (csRatingIndex > -1) {
+                    surveyFlow.splice(csRatingIndex, 0, 'cs_contact');
+                }
+
+                surveyFlow.push('retention'); // NEW
+                surveyFlow.push('free_text');
+                surveyFlow.push('loading');
+                surveyFlow.push('final');
+                
+                modalTitle.textContent = "Tell us about your trip";
+                
+                goToPage(surveyFlow[0]);
+                console.log("Airtight Survey Flow Built:", surveyFlow);
+            };
+
+            // --- MOCK GEMINI API CALL ---
+            const simulateGeminiAnalysis = () => {
+                const { nps, components, free_text, retention_drivers } = surveyAnswers;
+                let prompt = `Analyze this customer feedback for Exoticca.
+                NPS Score: ${nps}
+                Feedback: "${free_text}"
+                `;
+                
+                if(surveyAnswers.cs_contact_channels.length > 0) {
+                    if(surveyAnswers.cs_contact_channels.includes('none')) {
+                        prompt += `\n- Customer Service Contact: Did not contact.`;
+                    } else {
+                        prompt += `\n- Customer Service Contact Channels: ${surveyAnswers.cs_contact_channels.join(', ')}`;
+                    }
+                }
+
+                Object.keys(components).forEach(key => {
+                    if (components[key].score) {
+                        prompt += `\n- ${key} score: ${components[key].score}`;
+                        if (components[key].followup && components[key].followup.length > 0) {
+                            prompt += ` (Issues: ${components[key].followup.join(', ')})`;
+                        }
+                    }
+                });
+
+                if (retention_drivers.length > 0) {
+                    prompt += `\n- What would make them book again: ${retention_drivers.join(', ')}`;
+                }
+
+                console.log("--- PROMPT TO GEMINI ---");
+                console.log(prompt);
+
+                let mockResponse = "";
+                if (nps <= 6) {
+                    mockResponse = "<p>Thank you for this valuable feedback. We're sorry to hear your experience didn't meet expectations.</p><p>We've noted your comments, especially regarding the issues you faced, and the team will be looking into this. We appreciate you helping us improve.</p>";
+                } else if (nps <= 8) {
+                    mockResponse = "<p>Thank you for your balanced feedback! We're glad you had a good trip, and we've noted your suggestions for improvement.</p><p>Feedback like yours is essential for us to turn a good experience into a great one.</p>";
+                } else { // 9-10
+                    mockResponse = "<p>Thank you for the wonderful feedback! We're thrilled to hear you had a great experience.</p><p>We've passed your kind words on to the team. We hope to see you on another Exoticca adventure soon!</p>";
+                }
+                
+                aiSummary.innerHTML = mockResponse;
+                goForward(getNextPageId()); // Go to 'final'
+                modalTitle.textContent = "Feedback Submitted";
+            };
+
+            // --- Initial Setup ---
+            closeBtn.addEventListener("click", hideNpsModal);
+            buildSurveyFlow();
+            
+            showNpsModal();
+        });
+    </script>
+
+</body>
+</html>
+
